@@ -1,0 +1,24 @@
+# 构建产物
+build/
+dist/
+*.spec
+*.exe
+
+# 运行时数据（图标缓存 / 审计日志 / 注册表备份）
+icons/
+logs/
+backups/
+browser-profile/
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 早期浏览器截图（已被程序窗口截图取代）
+预览.png
+卸载预览.png

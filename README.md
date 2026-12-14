@@ -2,6 +2,12 @@
 
 本机运行的存储 / 设备状态可视化面板 + 应用批量卸载清理工具，**双击 exe 就是一个独立窗口程序**。数据全部在本地采集，不上传、不联网。
 
+## 下载
+
+Windows x64 单文件程序（无需 Python 环境）：[Releases → StorageMonitor.exe](https://github.com/hu08171314-byte/storage-monitor/releases/latest)
+
+两页截图见仓库根目录 `程序运行.png`、`程序卸载页.png`。
+
 两个页面：
 
 - `/` 存储概览

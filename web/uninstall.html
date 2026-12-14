@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>应用卸载 · 存储监控台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="5.5" rx="7.5" ry="3"/>
+        <path d="M4.5 5.5v13c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-13"/>
+        <path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/>
+      </svg>
+    </div>
+    <div>
+      <h1>存储监控台</h1>
+      <p class="sub">应用卸载 · 连批处理 · 残留清理</p>
+    </div>
+  </div>
+  <nav class="tabs">
+    <a href="/">存储概览</a>
+    <a href="/uninstall.html" class="active">应用卸载</a>
+  </nav>
+</header>
+
+<section class="row">
+  <div class="card">
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="q" type="search" placeholder="搜索应用名称或发行商…">
+      </div>
+      <label class="switch"><input type="checkbox" id="clean" checked><span>卸载后清理残留</span></label>
+      <label class="switch"><input type="checkbox" id="hideSys" checked><span>隐藏系统组件</span></label>
+      <button class="btn ghost" id="selectAll">全选</button>
+      <button class="btn ghost" id="clear">清空</button>
+      <button class="btn danger" id="run" disabled>连续卸载 <span id="cnt">0</span> 个</button>
+    </div>
+
+    <div class="listmeta">
+      <span id="sum">—</span>
+      <span class="hint">系统组件（运行库 / 驱动 / 更新）默认折叠，可关闭上方开关查看</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44px"><input type="checkbox" id="headBox"></th>
+            <th>应用</th>
+            <th style="width:112px">版本</th>
+            <th style="width:100px">占用</th>
+            <th style="width:150px">残留预判</th>
+            <th style="width:118px"></th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="6" class="empty">正在读取已安装应用…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="foot"><span>卸载不可撤销，所有动作写入 logs/ 审计日志，注册表删除前备份到 backups/</span><span id="footState"></span></div>
+  </div>
+</section>
+
+<section class="row" id="batchWrap" style="display:none">
+  <div class="card">
+    <div class="card-head"><h2>执行进度</h2><span class="hint" id="batchState">—</span></div>
+    <div class="batch" id="batch"></div>
+    <div class="log" id="log">等待开始…</div>
+  </div>
+</section>
+
+<!-- 确认弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="mTitle">确认卸载</h3>
+    <p class="sub" id="mSub">—</p>
+    <div class="notice">
+      卸载不可撤销。将在卸载程序结束后删除下列目录与快捷方式，并移除卸载注册表项（注册表会先导出备份到 backups/）。
+    </div>
+    <div class="modal-list" id="mList"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="mCancel">取消</button>
+      <button class="btn danger" id="mOk">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<script src="uninstall.js"></script>
+</body>
+</html>

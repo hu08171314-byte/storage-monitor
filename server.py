@@ -176,6 +176,11 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _is_local(self):
+        """只有 127.0.0.1 / ::1 的请求算本机；局域网过来的手机端一律只读"""
+        host = (self.client_address[0] or "").split("%")[0]
+        return host in ("127.0.0.1", "::1", "localhost")
+
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/api/snapshot":
@@ -221,6 +226,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        if not self._is_local():
+            self._json({"error": "远程访问为只读：卸载与扫描只能在电脑本机操作"}, 403)
+            return
         length = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}") if length else {}
@@ -271,7 +279,7 @@ def start(port=PORT, wait_ready=True):
                     break
             time.sleep(0.2)
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{port}/"
 

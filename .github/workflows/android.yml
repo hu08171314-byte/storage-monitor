@@ -1,0 +1,65 @@
+name: build-android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/StorageMonitor-apk.apk
+          ls -lh out
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StorageMonitor-apk
+          path: out/StorageMonitor-apk.apk
+
+      - name: Attach APK to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0
+          name: v1.1.0 桌面端 + 安卓端
+          body: |
+            桌面端：StorageMonitor.exe（Windows 10/11，双击运行，首次请求管理员权限）
+            安卓端：StorageMonitor-apk.apk（同一 Wi-Fi 下连电脑看面板，只读）
+
+            - 桌面端新增局域网访问：服务监听 0.0.0.0，手机可访问
+            - 手机端只读：卸载/扫描类写操作仅允许电脑本机发起
+          files: out/StorageMonitor-apk.apk
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

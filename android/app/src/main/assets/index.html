@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>存储监控台</title>
+<style>
+  :root{
+    --bg:#070b10; --card:#0d141c; --line:#1b2733; --txt:#e8eef4; --muted:#7d8b99;
+    --accent:#3ee0c0; --warn:#ffb648; --danger:#ff6b7a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+  body{padding:14px 12px 92px}
+  header{padding:4px 2px 12px}
+  header .t{font-size:19px;font-weight:600;letter-spacing:.5px}
+  header .t .tag{font-size:11px;font-weight:400;color:var(--accent);border:1px solid #1f4a44;
+    background:#0c1f1e;border-radius:20px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+  header .s{font-size:12px;color:var(--muted);margin-top:5px}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+  .card .lbl{font-size:12px;color:var(--muted)}
+  .card .val{font-size:22px;font-weight:600;margin:6px 0 8px;letter-spacing:.3px}
+  .card .val small{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+  .bar{height:5px;background:#12202b;border-radius:6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c9a8,#5ff0d0);
+    border-radius:6px;transition:width .4s}
+  .bar i.hot{background:linear-gradient(90deg,#e0703a,#ffb648)}
+  .card .sub{font-size:11px;color:var(--muted);margin-top:7px}
+
+  .tip{margin-top:12px;background:#1a1608;border:1px solid #3d3110;color:#ffcf7a;
+    border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6}
+  .tip button{margin-left:6px;background:#ffb648;color:#1a1200;border:0;border-radius:8px;
+    padding:5px 9px;font-size:12px;font-weight:600}
+
+  .toolbar{display:flex;align-items:center;gap:8px;margin:14px 0 8px}
+  .toolbar input{flex:1;background:#0d141c;border:1px solid var(--line);color:var(--txt);
+    border-radius:11px;padding:10px 12px;font-size:13px;outline:none}
+  .toolbar input::placeholder{color:#55636f}
+  .count{font-size:11px;color:var(--muted);white-space:nowrap}
+
+  .list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .row{display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid #131d27}
+  .row:last-child{border-bottom:0}
+  .row.off{opacity:.45}
+  .row img{width:32px;height:32px;border-radius:8px;background:#0a1119;object-fit:contain;flex:none}
+  .row .meta{flex:1;min-width:0}
+  .row .name{font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .pkg{font-size:10.5px;color:#5c6b78;margin-top:3px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .row .size{font-size:12px;color:var(--accent);white-space:nowrap;flex:none}
+  .row .size.na{color:#4d5a66}
+  .row .sys{font-size:10px;color:var(--warn);border:1px solid #4a3a14;border-radius:6px;
+    padding:1px 5px;margin-left:6px;vertical-align:1px}
+  .row input[type=checkbox]{width:19px;height:19px;accent-color:#22c9a8;flex:none}
+  .empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
+
+  .bottombar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#080f16;
+    border-top:1px solid var(--line)}
+  .bottombar .chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--txt)}
+  .bottombar .chk input{width:19px;height:19px;accent-color:#22c9a8}
+  #sel{font-size:12px;color:var(--muted);flex:1}
+  #del{background:var(--danger);color:#1a0006;border:0;border-radius:11px;
+    padding:11px 20px;font-size:14px;font-weight:600;opacity:.4}
+  #del:not([disabled]){opacity:1}
+
+  .foot{margin-top:14px;text-align:center}
+  .foot .link{background:none;border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:9px 16px;font-size:12.5px}
+
+  .mask{position:fixed;inset:0;background:rgba(4,8,12,.86);display:flex;align-items:center;
+    justify-content:center;z-index:9}
+  .mask[hidden]{display:none}
+  .mask .box{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px 26px;text-align:center;max-width:80vw}
+  .mask #maskT{font-size:15px;font-weight:600}
+  .mask #maskS{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="t">存储监控台<span class="tag">本机</span></div>
+  <div class="s" id="dev">读取中…</div>
+</header>
+
+<section class="kpis">
+  <div class="card">
+    <div class="lbl">运行内存</div>
+    <div class="val" id="ramVal">–<small></small></div>
+    <div class="bar"><i id="ramBar"></i></div>
+    <div class="sub" id="ramSub">—</div>
+  </div>
+  <div class="card">
+    <div class="lbl">存储空间</div>
+    <div class="val" id="stVal">–<small></small></div>
+    <div class="bar"><i id="stBar"></i></div>
+    <div class="sub" id="stSub">—</div>
+  </div>
+</section>
+
+<div class="tip" id="permTip" hidden>
+  开一下「使用情况访问」才能看到每个应用的占用。
+  <button onclick="openUsage()">去开启</button>
+</div>
+
+<div class="toolbar">
+  <input id="q" placeholder="搜索应用">
+  <span class="count" id="cnt">—</span>
+</div>
+
+<div id="list" class="list"><div class="empty">正在读取应用列表…</div></div>
+
+<div class="foot">
+  <button class="link" onclick="openRemote()">连电脑看面板</button>
+</div>
+
+<div class="bottombar">
+  <label class="chk"><input type="checkbox" id="all">全选</label>
+  <span id="sel">已选 0</span>
+  <button id="del" disabled>卸载</button>
+</div>
+
+<div class="mask" id="mask" hidden>
+  <div class="box">
+    <div id="maskT">正在卸载…</div>
+    <div id="maskS"></div>
+  </div>
+</div>
+
+<script>
+var apps = [];
+var rows = {};
+var selected = new Set();
+var unTotal = 0, unDone = 0, unOk = 0, unFail = 0;
+
+function fmt(b){
+  if (b === null || b === undefined || b < 0) return null;
+  var gb = b / 1073741824;
+  if (gb >= 1) return gb.toFixed(gb >= 10 ? 1 : 2) + ' GB';
+  return Math.round(b / 1048576) + ' MB';
+}
+
+function el(tag, cls, text){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function renderInfo(){
+  var info;
+  try { info = JSON.parse(Native.deviceInfo()); } catch (e) { info = null; }
+  if (!info) { document.getElementById('dev').textContent = '本机信息读取失败'; return; }
+
+  document.getElementById('dev').textContent = info.model + ' · ' + info.android;
+
+  var ramUsed = info.ramTotal - info.ramAvail;
+  var ramPct = info.ramTotal ? Math.round(ramUsed * 100 / info.ramTotal) : 0;
+  document.getElementById('ramVal').innerHTML = fmt(ramUsed) +
+      '<small>已用 / ' + fmt(info.ramTotal) + '</small>';
+  var rb = document.getElementById('ramBar');
+  rb.style.width = ramPct + '%';
+  rb.className = ramPct >= 80 ? 'hot' : '';
+  document.getElementById('ramSub').textContent =
+      '可用 ' + fmt(info.ramAvail) + ' · 占用 ' + ramPct + '%';
+
+  var stUsed = info.storageTotal - info.storageFree;
+  var stPct = info.storageTotal ? Math.round(stUsed * 100 / info.storageTotal) : 0;
+  document.getElementById('stVal').innerHTML = fmt(stUsed) +
+      '<small>已用 / ' + fmt(info.storageTotal) + '</small>';
+  var sb = document.getElementById('stBar');
+  sb.style.width = stPct + '%';
+  sb.className = stPct >= 85 ? 'hot' : '';
+  document.getElementById('stSub').textContent =
+      '剩余 ' + fmt(info.storageFree) + ' · 占用 ' + stPct + '%';
+
+  if (!info.hasUsage) document.getElementById('permTip').hidden = false;
+  window.__hasUsage = !!info.hasUsage;
+}
+
+function makeRow(a){
+  var row = el('div', 'row');
+  var cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = selected.has(a.pkg);
+  cb.addEventListener('change', function(){
+    if (cb.checked) selected.add(a.pkg); else selected.delete(a.pkg);
+    row.classList.toggle('off', !cb.checked);
+    syncBar();
+  });
+
+  var img = document.createElement('img');
+  if (a.icon) img.src = a.icon;
+
+  var meta = el('div', 'meta');
+  var name = el('div', 'name', a.label || a.pkg);
+  if (a.system) name.appendChild(el('span', 'sys', '系统'));
+  meta.appendChild(name);
+  meta.appendChild(el('div', 'pkg', a.pkg));
+
+  var size = el('div', 'size');
+  var txt = fmt(a.size);
+  if (txt) { size.textContent = txt; } else { size.textContent = '—'; size.classList.add('na'); }
+
+  row.appendChild(cb);
+  row.appendChild(img);
+  row.appendChild(meta);
+  row.appendChild(size);
+  row.dataset.key = (a.label + ' ' + a.pkg).toLowerCase();
+  return row;
+}
+
+function syncBar(){
+  var n = selected.size;
+  document.getElementById('sel').textContent = '已选 ' + n;
+  var del = document.getElementById('del');
+  del.disabled = n === 0;
+}
+
+function applyFilter(){
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  for (var i = 0; i < apps.length; i++) {
+    var a = apps[i], r = rows[a.pkg];
+    if (!r) continue;
+    r.style.display = (!q || r.dataset.key.indexOf(q) >= 0) ? '' : 'none';
+  }
+}
+
+function openUsage(){ try { Native.openUsageSettings(); } catch (e) {} }
+function openRemote(){ try { Native.openRemote(); } catch (e) {} }
+
+var App = {
+  onAppsStart: function(total){
+    apps = []; rows = {};
+    var list = document.getElementById('list');
+    list.innerHTML = '';
+    if (!total) { list.appendChild(el('div', 'empty', '没读到应用（可能需要在设置里允许本应用查看已安装应用）')); }
+    document.getElementById('mask').hidden = true;
+  },
+  onAppsChunk: function(chunk){
+    var list = document.getElementById('list');
+    for (var i = 0; i < chunk.length; i++) {
+      var a = chunk[i];
+      apps.push(a);
+      var r = makeRow(a);
+      rows[a.pkg] = r;
+      list.appendChild(r);
+    }
+    document.getElementById('cnt').textContent = apps.length + ' 个';
+    applyFilter();
+    syncBar();
+  },
+  onAppsEnd: function(){
+    document.getElementById('cnt').textContent = apps.length + ' 个应用';
+    document.getElementById('permTip').hidden = !!window.__hasUsage;
+  },
+  onUninstallStart: function(total){
+    unTotal = total; unDone = 0; unOk = 0; unFail = 0;
+    var m = document.getElementById('mask');
+    document.getElementById('maskT').textContent = '正在卸载 0/' + total;
+    document.getElementById('maskS').textContent = '系统会逐个弹确认框，点「确定」';
+    m.hidden = false;
+  },
+  onUninstallProgress: function(pkg, ok){
+    unDone++;
+    if (ok) unOk++; else unFail++;
+    document.getElementById('maskT').textContent = '正在卸载 ' + unDone + '/' + unTotal;
+    document.getElementById('maskS').textContent =
+        '成功 ' + unOk + ' · 跳过/失败 ' + unFail;
+    if (ok && rows[pkg]) { selected.delete(pkg); }
+    syncBar();
+  },
+  onUninstallDone: function(ok, fail){
+    document.getElementById('mask').hidden = true;
+    try { Native.toast('卸载完成：成功 ' + ok + ' 个' + (fail ? '，失败 ' + fail + ' 个' : '')); } catch (e) {}
+    selected = new Set();
+    syncBar();
+    var all = document.getElementById('all');
+    if (all) all.checked = false;
+    try { Native.loadApps(); } catch (e) {}
+  }
+};
+window.App = App;
+
+document.getElementById('q').addEventListener('input', applyFilter);
+
+document.getElementById('all').addEventListener('change', function(e){
+  var on = e.target.checked;
+  for (var i = 0; i < apps.length; i++) {
+    var a = apps[i], r = rows[a.pkg];
+    if (!r || r.style.display === 'none') continue;
+    if (on) selected.add(a.pkg); else selected.delete(a.pkg);
+    var cb = r.querySelector('input[type=checkbox]');
+    cb.checked = on;
+    r.classList.toggle('off', !on);
+  }
+  syncBar();
+});
+
+document.getElementById('del').addEventListener('click', function(){
+  if (!selected.size) return;
+  try { Native.askUninstall(JSON.stringify(Array.from(selected))); } catch (e) {}
+});
+
+renderInfo();
+try { Native.loadApps(); } catch (e) {
+  document.getElementById('list').innerHTML = '<div class="empty">需要在应用内打开</div>';
+}
+setTimeout(renderInfo, 1200);
+</script>
+</body>
+</html>

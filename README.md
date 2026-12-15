@@ -4,9 +4,21 @@
 
 ## 下载
 
-Windows x64 单文件程序（无需 Python 环境）：[Releases → StorageMonitor.exe](https://github.com/hu08171314-byte/storage-monitor/releases/latest)
+Windows x64 单文件程序：`StorageMonitor.exe`
+安卓端：`StorageMonitor-apk.apk`（同一 Wi-Fi 下连电脑看面板）
 
-两页截图见仓库根目录 `程序运行.png`、`程序卸载页.png`。
+两者都在 [Releases](https://github.com/hu08171314-byte/storage-monitor/releases/latest) 里。两页截图见仓库根目录 `程序运行.png`、`程序卸载页.png`。
+
+## 安卓端
+
+安装 APK 后首次打开会让你填电脑 IP，也可以点「自动发现电脑」在当前 /24 网段扫一遍（约 3–10 秒）。
+
+- 手机和电脑必须在同一个 Wi-Fi；电脑上先运行 `存储监控台.exe`。
+- 手机上看到的是同一套面板（概览 + 应用列表）。
+- **手机端只读**：服务端会拒绝来自非本机地址的 `POST /api/uninstall`、`/api/scan`，卸载只能在电脑上操作。
+- 第一次用手机连，Windows 防火墙可能弹窗，选「允许访问」。
+
+服务端口 8770 默认监听 `0.0.0.0`，同网段设备都能打开 `http://电脑IP:8770/`。
 
 两个页面：
 
